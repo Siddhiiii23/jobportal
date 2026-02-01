@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import JsonResponse
 from .models import Job, Application, Category
 from .forms import JobForm, JobApplicationForm, JobSearchForm, JobPostForm
 from django.shortcuts import render
@@ -160,3 +161,62 @@ def company_detail(request, pk):
         'active_jobs': active_jobs,
     }
     return render(request, 'jobs/company_detail.html', context)
+
+
+def api_jobs(request):
+    if request.method != 'GET':
+        return JsonResponse({'ok': False, 'errors': {'detail': ['Method not allowed']}}, status=405)
+
+    qs = Job.objects.filter(is_active=True).select_related('employer', 'category')
+
+    data = []
+    for job in qs:
+        data.append({
+            'id': job.id,
+            'title': job.title,
+            'location': job.location,
+            'salary': job.salary,
+            'job_type': job.job_type,
+            'posted_date': job.posted_date.isoformat() if job.posted_date else None,
+            'employer': {
+                'id': job.employer_id,
+                'company_name': job.employer.company_name,
+            },
+            'category': {
+                'id': job.category_id,
+                'name': job.category.name if job.category else None,
+            }
+        })
+
+    return JsonResponse({'ok': True, 'results': data})
+
+
+def api_job_detail(request, job_id):
+    if request.method != 'GET':
+        return JsonResponse({'ok': False, 'errors': {'detail': ['Method not allowed']}}, status=405)
+
+    job = get_object_or_404(Job.objects.select_related('employer', 'category'), id=job_id)
+
+    return JsonResponse({
+        'ok': True,
+        'job': {
+            'id': job.id,
+            'title': job.title,
+            'description': job.description,
+            'requirements': job.requirements,
+            'location': job.location,
+            'salary': job.salary,
+            'job_type': job.job_type,
+            'deadline': job.deadline.isoformat() if job.deadline else None,
+            'is_active': job.is_active,
+            'posted_date': job.posted_date.isoformat() if job.posted_date else None,
+            'employer': {
+                'id': job.employer_id,
+                'company_name': job.employer.company_name,
+            },
+            'category': {
+                'id': job.category_id,
+                'name': job.category.name if job.category else None,
+            }
+        }
+    })

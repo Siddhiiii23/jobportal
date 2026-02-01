@@ -16,6 +16,19 @@
             Create Employer Account
         </h2>
 
+        {% if form.errors %}
+        <div class="mb-6 p-4 bg-red-50 rounded-lg text-sm text-red-700">
+            {% if form.non_field_errors %}
+                <div class="mb-2">{{ form.non_field_errors }}</div>
+            {% endif %}
+            {% for field in form %}
+                {% if field.errors %}
+                    <div class="mb-1"><strong>{{ field.label }}:</strong> {{ field.errors|striptags }}</div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <!-- Password Requirements Info -->
         <div class="mb-6 p-4 bg-blue-50 rounded-lg text-sm text-blue-700">
             <h3 class="font-medium mb-2">Password Requirements:</h3>
